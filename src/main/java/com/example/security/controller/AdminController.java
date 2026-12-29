@@ -1,0 +1,62 @@
+package com.example.security.controller;
+
+import com.example.security.model.CustomUser;
+import com.example.security.model.Order;
+import com.example.security.repository.OrderRepository;
+import com.example.security.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/admin")
+@CrossOrigin(origins = "http://localhost:3000")
+public class AdminController {
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @GetMapping(value = "/all-users")
+    public ResponseEntity<List<CustomUser>> getAllUsers() {
+        try {
+            List<CustomUser> users = userService.getAllUsers();
+            return ResponseEntity.ok(users);
+        } catch (Exception e) {
+            return new ResponseEntity(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @DeleteMapping("/delete-user/{username}")
+    public ResponseEntity<String> deleteAnotherUser(@PathVariable String username) {
+        try {
+            String result = userService.deleteUser(username);
+            if (result.contains("successfully")) {
+                return new ResponseEntity(result, HttpStatus.OK);
+            }
+            return new ResponseEntity(result, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return new ResponseEntity(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @GetMapping("/user-orders/{username}")
+    public ResponseEntity<?> getUserPaidOrders(@PathVariable String username) {
+        try {
+            List<Order> paidOrders = orderRepository.findAllByUsernameAndStatus(username, "CLOSE");
+            return ResponseEntity.ok(paidOrders);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+}
